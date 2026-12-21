@@ -50,8 +50,6 @@ def validate_discount_rule(rule: Any) -> None:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError("Discount value must be a number.")
 
-    # Python integers are always finite. Check floats separately to avoid
-    # OverflowError when validating extremely large integers.
     if isinstance(value, float) and not math.isfinite(value):
         raise ValueError("Discount value must be a positive finite number.")
 
@@ -120,8 +118,6 @@ def validate_coupon_rule(rule: Any) -> None:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError("Coupon value must be a number.")
 
-    # Python integers are always finite. Check floats separately to avoid
-    # OverflowError when validating extremely large integers.
     if isinstance(value, float) and not math.isfinite(value):
         raise ValueError("Coupon value must be a positive finite number.")
 
@@ -136,6 +132,35 @@ def validate_coupon_rule(rule: Any) -> None:
 
     if not isinstance(rule["conditions"], dict):
         raise ValueError("'conditions' must be a JSON object.")
+
+
+def validate_gst_slab(slab: Any) -> None:
+    """Validate the structure and values of one GST slab."""
+
+    if not isinstance(slab, dict):
+        raise ValueError("Each GST slab must be a JSON object.")
+
+    required_fields = ["id", "rate"]
+
+    for field in required_fields:
+        if field not in slab:
+            raise ValueError(
+                f"Missing required GST slab field: '{field}'."
+            )
+
+    if not isinstance(slab["id"], str) or not slab["id"].strip():
+        raise ValueError("GST slab 'id' must be a non-empty string.")
+
+    rate = slab["rate"]
+
+    if isinstance(rate, bool) or not isinstance(rate, (int, float)):
+        raise ValueError("GST rate must be a number.")
+
+    if isinstance(rate, float) and not math.isfinite(rate):
+        raise ValueError("GST rate must be between 0 and 100.")
+
+    if rate < 0 or rate > 100:
+        raise ValueError("GST rate must be between 0 and 100.")
 
 
 def validate_pricing_config(config: Any) -> None:
@@ -206,6 +231,21 @@ def validate_pricing_config(config: Any) -> None:
             )
 
         coupon_ids.add(coupon_id)
+
+    # Validate GST slabs and prevent duplicate IDs.
+    gst_ids = set()
+
+    for slab in config["gst_slabs"]:
+        validate_gst_slab(slab)
+
+        slab_id = slab["id"]
+
+        if slab_id in gst_ids:
+            raise ValueError(
+                f"Duplicate GST slab ID: '{slab_id}'."
+            )
+
+        gst_ids.add(slab_id)
 
 
 def load_pricing_config(

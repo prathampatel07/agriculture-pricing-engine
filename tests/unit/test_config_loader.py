@@ -1,5 +1,6 @@
 
 
+
 import json
 
 import pytest
@@ -9,6 +10,7 @@ from app.core.config_loader import (
     validate_pricing_config,
     validate_discount_rule,
     validate_coupon_rule,
+    validate_gst_slab,
 )
 
 
@@ -89,6 +91,8 @@ def test_missing_config_file_is_rejected(tmp_path):
     with pytest.raises(FileNotFoundError):
         load_pricing_config(config_file)
 
+
+# DISCOUNT RULE TESTS
 
 @pytest.fixture
 def valid_discount_rule():
@@ -185,6 +189,8 @@ def test_duplicate_discount_rule_ids_are_rejected(valid_config):
         validate_pricing_config(valid_config)
 
 
+# COUPON RULE TESTS
+
 @pytest.fixture
 def valid_coupon_rule():
     return {
@@ -268,4 +274,73 @@ def test_duplicate_coupon_rule_ids_are_rejected(valid_config):
     ]
 
     with pytest.raises(ValueError, match="Duplicate coupon rule ID"):
+        validate_pricing_config(valid_config)
+
+
+# GST SLAB TESTS
+
+@pytest.fixture
+def valid_gst_slab():
+    return {
+        "id": "GST_5",
+        "rate": 5,
+    }
+
+
+def test_valid_gst_slab(valid_gst_slab):
+    validate_gst_slab(valid_gst_slab)
+
+
+def test_invalid_gst_slab_type():
+    with pytest.raises(ValueError, match="JSON object"):
+        validate_gst_slab([])
+
+
+def test_missing_gst_slab_id(valid_gst_slab):
+    del valid_gst_slab["id"]
+
+    with pytest.raises(ValueError, match="Missing required"):
+        validate_gst_slab(valid_gst_slab)
+
+
+def test_empty_gst_slab_id(valid_gst_slab):
+    valid_gst_slab["id"] = "   "
+
+    with pytest.raises(ValueError, match="non-empty string"):
+        validate_gst_slab(valid_gst_slab)
+
+
+def test_negative_gst_rate_is_rejected(valid_gst_slab):
+    valid_gst_slab["rate"] = -5
+
+    with pytest.raises(ValueError, match="between 0 and 100"):
+        validate_gst_slab(valid_gst_slab)
+
+
+def test_gst_rate_above_100_is_rejected(valid_gst_slab):
+    valid_gst_slab["rate"] = 105
+
+    with pytest.raises(ValueError, match="between 0 and 100"):
+        validate_gst_slab(valid_gst_slab)
+
+
+def test_boolean_gst_rate_is_rejected(valid_gst_slab):
+    valid_gst_slab["rate"] = True
+
+    with pytest.raises(ValueError, match="must be a number"):
+        validate_gst_slab(valid_gst_slab)
+
+
+def test_duplicate_gst_slab_ids_are_rejected(valid_config):
+    gst_slab = {
+        "id": "GST_5",
+        "rate": 5,
+    }
+
+    valid_config["gst_slabs"] = [
+        gst_slab,
+        gst_slab.copy(),
+    ]
+
+    with pytest.raises(ValueError, match="Duplicate GST slab ID"):
         validate_pricing_config(valid_config)
