@@ -1,5 +1,6 @@
 
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -10,10 +11,135 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config" / "pricing_rules.json"
 
 
+def validate_discount_rule(rule: Any) -> None:
+    """Validate the structure and values of one discount rule."""
+
+    if not isinstance(rule, dict):
+        raise ValueError("Each discount rule must be a JSON object.")
+
+    required_fields = [
+        "id",
+        "name",
+        "type",
+        "value",
+        "priority",
+        "is_active",
+        "is_exclusive",
+        "conditions",
+    ]
+
+    for field in required_fields:
+        if field not in rule:
+            raise ValueError(
+                f"Missing required discount rule field: '{field}'."
+            )
+
+    if not isinstance(rule["id"], str) or not rule["id"].strip():
+        raise ValueError("Discount rule 'id' must be a non-empty string.")
+
+    if not isinstance(rule["name"], str) or not rule["name"].strip():
+        raise ValueError("Discount rule 'name' must be a non-empty string.")
+
+    if rule["type"] not in ("percentage", "fixed_amount"):
+        raise ValueError(
+            "Discount type must be 'percentage' or 'fixed_amount'."
+        )
+
+    value = rule["value"]
+
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError("Discount value must be a number.")
+
+    # Python integers are always finite. Check floats separately to avoid
+    # OverflowError when validating extremely large integers.
+    if isinstance(value, float) and not math.isfinite(value):
+        raise ValueError("Discount value must be a positive finite number.")
+
+    if value <= 0:
+        raise ValueError("Discount value must be a positive finite number.")
+
+    if rule["type"] == "percentage" and value > 100:
+        raise ValueError("Percentage discount cannot exceed 100.")
+
+    priority = rule["priority"]
+
+    if isinstance(priority, bool) or not isinstance(priority, int):
+        raise ValueError("Discount priority must be an integer.")
+
+    if priority < 0:
+        raise ValueError("Discount priority cannot be negative.")
+
+    if not isinstance(rule["is_active"], bool):
+        raise ValueError("'is_active' must be a boolean.")
+
+    if not isinstance(rule["is_exclusive"], bool):
+        raise ValueError("'is_exclusive' must be a boolean.")
+
+    if not isinstance(rule["conditions"], dict):
+        raise ValueError("'conditions' must be a JSON object.")
+
+
+def validate_coupon_rule(rule: Any) -> None:
+    """Validate the structure and values of one coupon rule."""
+
+    if not isinstance(rule, dict):
+        raise ValueError("Each coupon rule must be a JSON object.")
+
+    required_fields = [
+        "id",
+        "code",
+        "name",
+        "type",
+        "value",
+        "is_active",
+        "conditions",
+    ]
+
+    for field in required_fields:
+        if field not in rule:
+            raise ValueError(
+                f"Missing required coupon rule field: '{field}'."
+            )
+
+    if not isinstance(rule["id"], str) or not rule["id"].strip():
+        raise ValueError("Coupon rule 'id' must be a non-empty string.")
+
+    if not isinstance(rule["code"], str) or not rule["code"].strip():
+        raise ValueError("Coupon code must be a non-empty string.")
+
+    if not isinstance(rule["name"], str) or not rule["name"].strip():
+        raise ValueError("Coupon rule 'name' must be a non-empty string.")
+
+    if rule["type"] not in ("percentage", "fixed_amount"):
+        raise ValueError(
+            "Coupon type must be 'percentage' or 'fixed_amount'."
+        )
+
+    value = rule["value"]
+
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError("Coupon value must be a number.")
+
+    # Python integers are always finite. Check floats separately to avoid
+    # OverflowError when validating extremely large integers.
+    if isinstance(value, float) and not math.isfinite(value):
+        raise ValueError("Coupon value must be a positive finite number.")
+
+    if value <= 0:
+        raise ValueError("Coupon value must be a positive finite number.")
+
+    if rule["type"] == "percentage" and value > 100:
+        raise ValueError("Percentage coupon cannot exceed 100.")
+
+    if not isinstance(rule["is_active"], bool):
+        raise ValueError("'is_active' must be a boolean.")
+
+    if not isinstance(rule["conditions"], dict):
+        raise ValueError("'conditions' must be a JSON object.")
+
+
 def validate_pricing_config(config: Any) -> None:
-    """
-    Validate the basic structure of the pricing configuration.
-    """
+    """Validate the overall pricing configuration."""
 
     if not isinstance(config, dict):
         raise ValueError("Pricing configuration must be a JSON object.")
@@ -51,14 +177,41 @@ def validate_pricing_config(config: Any) -> None:
                 f"'{section}' must be a JSON array."
             )
 
+    # Validate discount rules and prevent duplicate IDs.
+    discount_ids = set()
+
+    for rule in config["discount_rules"]:
+        validate_discount_rule(rule)
+
+        rule_id = rule["id"]
+
+        if rule_id in discount_ids:
+            raise ValueError(
+                f"Duplicate discount rule ID: '{rule_id}'."
+            )
+
+        discount_ids.add(rule_id)
+
+    # Validate coupon rules and prevent duplicate IDs.
+    coupon_ids = set()
+
+    for rule in config["coupon_rules"]:
+        validate_coupon_rule(rule)
+
+        coupon_id = rule["id"]
+
+        if coupon_id in coupon_ids:
+            raise ValueError(
+                f"Duplicate coupon rule ID: '{coupon_id}'."
+            )
+
+        coupon_ids.add(coupon_id)
+
 
 def load_pricing_config(
     config_path: Path = DEFAULT_CONFIG_PATH,
 ) -> dict[str, Any]:
-    """
-    Load the pricing configuration from a JSON file
-    and validate its basic structure.
-    """
+    """Load and validate pricing configuration from a JSON file."""
 
     with config_path.open("r", encoding="utf-8") as file:
         config = json.load(file)

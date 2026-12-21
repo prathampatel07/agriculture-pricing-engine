@@ -1,4 +1,5 @@
 
+
 import json
 
 import pytest
@@ -6,6 +7,8 @@ import pytest
 from app.core.config_loader import (
     load_pricing_config,
     validate_pricing_config,
+    validate_discount_rule,
+    validate_coupon_rule,
 )
 
 
@@ -30,6 +33,11 @@ def test_load_valid_configuration():
 
 def test_valid_configuration_passes_validation(valid_config):
     validate_pricing_config(valid_config)
+
+
+def test_non_object_configuration_is_rejected():
+    with pytest.raises(ValueError, match="JSON object"):
+        validate_pricing_config([])
 
 
 def test_missing_schema_version_is_rejected(valid_config):
@@ -81,3 +89,183 @@ def test_missing_config_file_is_rejected(tmp_path):
     with pytest.raises(FileNotFoundError):
         load_pricing_config(config_file)
 
+
+@pytest.fixture
+def valid_discount_rule():
+    return {
+        "id": "MEMBERSHIP_10",
+        "name": "Membership Discount",
+        "type": "percentage",
+        "value": 10,
+        "priority": 1,
+        "is_active": True,
+        "is_exclusive": False,
+        "conditions": {},
+    }
+
+
+def test_valid_discount_rule(valid_discount_rule):
+    validate_discount_rule(valid_discount_rule)
+
+
+def test_invalid_discount_type(valid_discount_rule):
+    valid_discount_rule["type"] = "invalid"
+
+    with pytest.raises(ValueError, match="Discount type"):
+        validate_discount_rule(valid_discount_rule)
+
+
+def test_percentage_discount_cannot_exceed_100(valid_discount_rule):
+    valid_discount_rule["value"] = 150
+
+    with pytest.raises(ValueError, match="cannot exceed 100"):
+        validate_discount_rule(valid_discount_rule)
+
+
+def test_negative_discount_value_is_rejected(valid_discount_rule):
+    valid_discount_rule["value"] = -10
+
+    with pytest.raises(ValueError, match="positive finite"):
+        validate_discount_rule(valid_discount_rule)
+
+
+def test_zero_discount_value_is_rejected(valid_discount_rule):
+    valid_discount_rule["value"] = 0
+
+    with pytest.raises(ValueError, match="positive finite"):
+        validate_discount_rule(valid_discount_rule)
+
+
+def test_boolean_discount_value_is_rejected(valid_discount_rule):
+    valid_discount_rule["value"] = True
+
+    with pytest.raises(ValueError, match="must be a number"):
+        validate_discount_rule(valid_discount_rule)
+
+
+def test_negative_priority_is_rejected(valid_discount_rule):
+    valid_discount_rule["priority"] = -1
+
+    with pytest.raises(ValueError, match="cannot be negative"):
+        validate_discount_rule(valid_discount_rule)
+
+
+def test_missing_discount_id_is_rejected(valid_discount_rule):
+    del valid_discount_rule["id"]
+
+    with pytest.raises(ValueError, match="Missing required"):
+        validate_discount_rule(valid_discount_rule)
+
+
+def test_empty_discount_id_is_rejected(valid_discount_rule):
+    valid_discount_rule["id"] = "   "
+
+    with pytest.raises(ValueError, match="non-empty string"):
+        validate_discount_rule(valid_discount_rule)
+
+
+def test_duplicate_discount_rule_ids_are_rejected(valid_config):
+    discount_rule = {
+        "id": "MEMBERSHIP_10",
+        "name": "Membership Discount",
+        "type": "percentage",
+        "value": 10,
+        "priority": 1,
+        "is_active": True,
+        "is_exclusive": False,
+        "conditions": {},
+    }
+
+    valid_config["discount_rules"] = [
+        discount_rule,
+        discount_rule.copy(),
+    ]
+
+    with pytest.raises(ValueError, match="Duplicate discount rule ID"):
+        validate_pricing_config(valid_config)
+
+
+@pytest.fixture
+def valid_coupon_rule():
+    return {
+        "id": "WELCOME_10",
+        "code": "WELCOME10",
+        "name": "Welcome Coupon",
+        "type": "percentage",
+        "value": 10,
+        "is_active": True,
+        "conditions": {},
+    }
+
+
+def test_valid_coupon_rule(valid_coupon_rule):
+    validate_coupon_rule(valid_coupon_rule)
+
+
+def test_invalid_coupon_type(valid_coupon_rule):
+    valid_coupon_rule["type"] = "invalid"
+
+    with pytest.raises(ValueError, match="Coupon type"):
+        validate_coupon_rule(valid_coupon_rule)
+
+
+def test_coupon_percentage_cannot_exceed_100(valid_coupon_rule):
+    valid_coupon_rule["value"] = 150
+
+    with pytest.raises(ValueError, match="cannot exceed 100"):
+        validate_coupon_rule(valid_coupon_rule)
+
+
+def test_negative_coupon_value_is_rejected(valid_coupon_rule):
+    valid_coupon_rule["value"] = -10
+
+    with pytest.raises(ValueError, match="positive finite"):
+        validate_coupon_rule(valid_coupon_rule)
+
+
+def test_zero_coupon_value_is_rejected(valid_coupon_rule):
+    valid_coupon_rule["value"] = 0
+
+    with pytest.raises(ValueError, match="positive finite"):
+        validate_coupon_rule(valid_coupon_rule)
+
+
+def test_boolean_coupon_value_is_rejected(valid_coupon_rule):
+    valid_coupon_rule["value"] = True
+
+    with pytest.raises(ValueError, match="must be a number"):
+        validate_coupon_rule(valid_coupon_rule)
+
+
+def test_missing_coupon_code_is_rejected(valid_coupon_rule):
+    del valid_coupon_rule["code"]
+
+    with pytest.raises(ValueError, match="Missing required"):
+        validate_coupon_rule(valid_coupon_rule)
+
+
+def test_empty_coupon_code_is_rejected(valid_coupon_rule):
+    valid_coupon_rule["code"] = "   "
+
+    with pytest.raises(ValueError, match="non-empty string"):
+        validate_coupon_rule(valid_coupon_rule)
+
+
+def test_duplicate_coupon_rule_ids_are_rejected(valid_config):
+    coupon_rule = {
+        "id": "WELCOME_10",
+        "code": "WELCOME10",
+        "name": "Welcome Coupon",
+        "type": "percentage",
+        "value": 10,
+        "is_active": True,
+        "conditions": {},
+    }
+
+    valid_config["coupon_rules"] = [
+        coupon_rule,
+        coupon_rule.copy(),
+    ]
+
+    with pytest.raises(ValueError, match="Duplicate coupon rule ID"):
+        validate_pricing_config(valid_config)
