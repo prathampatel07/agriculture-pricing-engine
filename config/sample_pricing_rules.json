@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "discount_rules": [
+    {
+      "id": "SEASONAL_EXCLUSIVE_20",
+      "name": "Seasonal Exclusive 20% Off",
+      "type": "percentage",
+      "value": 20,
+      "priority": 1,
+      "is_active": true,
+      "is_exclusive": true,
+      "conditions": {
+        "min_purchase_amount": 5000,
+        "max_discount_amount": 2000
+      }
+    },
+    {
+      "id": "BULK_FLAT_250",
+      "name": "Bulk Order Flat 250 Off",
+      "type": "fixed_amount",
+      "value": 250,
+      "priority": 2,
+      "is_active": true,
+      "is_exclusive": false,
+      "conditions": {
+        "min_quantity": 10,
+        "min_purchase_amount": 1000
+      }
+    },
+    {
+      "id": "MEMBER_10",
+      "name": "Member Loyalty 10% Off",
+      "type": "percentage",
+      "value": 10,
+      "priority": 3,
+      "is_active": true,
+      "is_exclusive": false,
+      "conditions": {
+        "customer_tiers": ["gold", "platinum"]
+      }
+    },
+    {
+      "id": "SEEDS_5",
+      "name": "Seeds Category 5% Off",
+      "type": "percentage",
+      "value": 5,
+      "priority": 4,
+      "is_active": true,
+      "is_exclusive": false,
+      "conditions": {
+        "categories": ["seeds"]
+      }
+    },
+    {
+      "id": "INACTIVE_PROMO_15",
+      "name": "Retired Promo 15% Off",
+      "type": "percentage",
+      "value": 15,
+      "priority": 0,
+      "is_active": false,
+      "is_exclusive": false,
+      "conditions": {}
+    }
+  ],
+  "coupon_rules": [
+    {
+      "id": "COUPON_WELCOME_10",
+      "code": "WELCOME10",
+      "name": "Welcome 10% Coupon",
+      "type": "percentage",
+      "value": 10,
+      "is_active": true,
+      "conditions": {
+        "min_purchase_amount": 500,
+        "max_discount_amount": 500
+      }
+    },
+    {
+      "id": "COUPON_FLAT_100",
+      "code": "FLAT100",
+      "name": "Flat 100 Off Coupon",
+      "type": "fixed_amount",
+      "value": 100,
+      "is_active": true,
+      "conditions": {
+        "min_purchase_amount": 300
+      }
+    },
+    {
+      "id": "COUPON_EXPIRED_20",
+      "code": "EXPIRED20",
+      "name": "Inactive 20% Coupon",
+      "type": "percentage",
+      "value": 20,
+      "is_active": false,
+      "conditions": {}
+    }
+  ],
+  "gst_slabs": [
+    {
+      "id": "GST_0",
+      "name": "Exempt",
+      "rate": 0,
+      "description": "Example exempt agricultural produce slab (assumption)."
+    },
+    {
+      "id": "GST_5",
+      "name": "GST 5%",
+      "rate": 5,
+      "description": "Example essential agricultural inputs slab (assumption)."
+    },
+    {
+      "id": "GST_12",
+      "name": "GST 12%",
+      "rate": 12,
+      "description": "Example processed agricultural goods slab (assumption)."
+    },
+    {
+      "id": "GST_18",
+      "name": "GST 18%",
+      "rate": 18,
+      "description": "Example agricultural equipment slab (assumption)."
+    }
+  ]
+}
