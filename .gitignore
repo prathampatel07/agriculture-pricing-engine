@@ -26,3 +26,9 @@ dist/
 # IDE
 .vscode/
 .idea/
+
+# Local database files
+data/
+*.db
+*.sqlite
+*.sqlite3
